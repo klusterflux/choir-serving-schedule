@@ -1,0 +1,1433 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Choir Serving Schedule</title>
+  <style>
+    :root {
+      --page: #f8f9fb;
+      --surface: #ffffff;
+      --surface-soft: #f1f4f8;
+      --ink: #0f172a;
+      --muted: #5f6b7a;
+      --line: #d9e1ec;
+      --blue: #1d5bcb;
+      --green: #25894d;
+      --pink: #d726b8;
+      --amber: #a66b00;
+      --red: #cf3f38;
+      --soft-blue: #eaf2ff;
+      --soft-green: #eaf7ee;
+      --soft-pink: #fdeafa;
+      --soft-amber: #fff5d9;
+      --soft-red: #fdebea;
+      font-family: "Roboto", "Arial", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: "Roboto", "Arial", sans-serif;
+      font-size: 14px;
+    }
+
+    button, input, select {
+      font: inherit;
+      font-family: "Roboto", "Arial", sans-serif;
+    }
+
+    h1, h2, h3, strong {
+      font-weight: 400;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 12px 24px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, .06);
+    }
+
+    .brand {
+      min-width: 240px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.15;
+      letter-spacing: 0;
+      font-weight: 400;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .desktop-nav {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .mobile-nav {
+      display: none;
+      min-width: 190px;
+    }
+
+    .nav-pill, .pill-button, .primary-action, .secondary-action {
+      border-radius: 999px;
+      cursor: pointer;
+      min-height: 38px;
+      padding: 8px 14px;
+      font-weight: 400;
+    }
+
+    .nav-pill {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .nav-pill.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    main {
+      width: 100%;
+      padding: 20px 24px 48px;
+    }
+
+    .page-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .page-head h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0;
+    }
+
+    .legend {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .tag, .legend-filter, .instrument-pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      min-height: 24px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    .legend-filter {
+      border: 1px solid transparent;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    .legend-filter.inactive {
+      opacity: .38;
+      filter: grayscale(.4);
+    }
+
+    .type-10am { --accent: var(--blue); --soft: var(--soft-blue); }
+    .type-7am { --accent: var(--green); --soft: var(--soft-green); }
+    .type-wedding { --accent: var(--pink); --soft: var(--soft-pink); }
+    .type-sunset { --accent: var(--amber); --soft: var(--soft-amber); }
+    .type-special { --accent: var(--red); --soft: var(--soft-red); }
+
+    .tag.type-10am, .legend-filter.type-10am { background: var(--blue); color: #ffffff; }
+    .tag.type-7am, .legend-filter.type-7am { background: var(--green); color: #ffffff; }
+    .tag.type-wedding, .legend-filter.type-wedding { background: var(--pink); color: #ffffff; }
+    .tag.type-sunset, .legend-filter.type-sunset { background: var(--amber); color: #ffffff; }
+    .tag.type-special, .legend-filter.type-special { background: var(--red); color: #ffffff; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .mass-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 7px solid var(--accent);
+      border-radius: 10px;
+      padding: 16px;
+      min-height: 246px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
+    }
+
+    .mass-card.selected {
+      outline: 3px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .mass-title {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.25;
+      font-weight: 400;
+    }
+
+    .meta {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .slot-preview {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 7px;
+      font-size: 13px;
+    }
+
+    .slot-preview li {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 8px;
+    }
+
+    .role-name {
+      color: #344054;
+      font-weight: 400;
+    }
+
+    .open {
+      color: #7a8796;
+    }
+
+    .pill-button {
+      margin-top: auto;
+      border: 0;
+      width: 100%;
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .pager {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+
+    .detail, .form-card, .table-card {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
+      overflow: hidden;
+    }
+
+    .detail-head {
+      background: var(--soft);
+      border-top: 7px solid var(--accent);
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .detail h3, .form-card h3, .table-card h3 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .song-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .song-list li {
+      display: grid;
+      grid-template-columns: 104px 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+
+    .song-list a {
+      color: var(--blue);
+      font-weight: 400;
+      text-decoration: none;
+    }
+
+    .song-edit-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+
+    .song-edit-list li {
+      display: grid;
+      gap: 6px;
+    }
+
+    .song-edit-label {
+      color: #344054;
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    .song-inputs {
+      display: grid;
+      grid-template-columns: minmax(90px, .8fr) minmax(180px, 1.5fr);
+      gap: 6px;
+    }
+
+    .song-url {
+      font-family: "Roboto Mono", Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .flip-card {
+      transform-style: preserve-3d;
+      perspective: 1000px;
+    }
+
+    .detail-body, .form-card, .table-card {
+      padding: 16px;
+    }
+
+    .role-grid {
+      display: grid;
+      gap: 8px;
+    }
+
+    .role-row {
+      display: grid;
+      grid-template-columns: minmax(150px, 1.1fr) minmax(140px, 1fr) minmax(140px, 1fr);
+      gap: 8px;
+      align-items: center;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+    }
+
+    .role-label {
+      font-weight: 400;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      min-height: 38px;
+      padding: 7px 12px;
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: #475467;
+      font-size: 13px;
+      font-weight: 400;
+    }
+
+    .primary-action {
+      border: 0;
+      color: #ffffff;
+      background: var(--blue);
+    }
+
+    .secondary-action {
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: #ffffff;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .status-message {
+      color: var(--muted);
+      min-height: 20px;
+      font-size: 13px;
+    }
+
+    .musician-form {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) minmax(220px, 1.2fr);
+      gap: 12px;
+      align-items: end;
+      margin-top: 14px;
+    }
+
+    .selected-instruments, .instrument-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .instrument-pill {
+      border: 1px solid #b8c6d8;
+      background: #eef4ff;
+      color: #18315f;
+      gap: 6px;
+    }
+
+    .instrument-pill button {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font-weight: 400;
+      padding: 0;
+    }
+
+    .musician-table {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .musician-line {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(160px, 240px) 1fr 72px;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #ffffff;
+    }
+
+    .musician-line:last-child {
+      border-bottom: 0;
+    }
+
+    .musician-line.header {
+      background: var(--surface-soft);
+      font-weight: 400;
+      color: #344054;
+    }
+
+    .edit-musician {
+      opacity: 0;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 9px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    .musician-line:hover .edit-musician, .edit-all-on .edit-musician {
+      opacity: 1;
+    }
+
+    .mass-draft {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
+      background: #ffffff;
+    }
+
+    .mass-field {
+      display: grid;
+      grid-template-columns: 130px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .mass-field span {
+      color: #344054;
+      font-weight: 400;
+    }
+
+    .type-manager {
+      display: grid;
+      grid-template-columns: minmax(160px, .9fr) minmax(160px, 1fr) auto auto;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .leader-gate {
+      max-width: 520px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(15, 23, 42, .45);
+      z-index: 40;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal {
+      width: min(440px, 100%);
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, .24);
+    }
+
+    .history-table {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .history-row {
+      display: grid;
+      grid-template-columns: minmax(150px, .7fr) minmax(190px, 1fr) minmax(220px, 1.5fr);
+      gap: 12px;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      padding: 12px 14px;
+      background: #ffffff;
+    }
+
+    .history-row:last-child {
+      border-bottom: 0;
+    }
+
+    .history-row.header {
+      background: var(--surface-soft);
+      font-weight: 400;
+      color: #344054;
+    }
+
+    .song-repo-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, .8fr) minmax(320px, 1.2fr);
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    .upload-drop {
+      border: 1px dashed #9fb0c7;
+      border-radius: 12px;
+      background: #f8fbff;
+      padding: 18px;
+    }
+
+    .song-file-list {
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+    }
+
+    .song-file-list button {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      background: #ffffff;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .song-file-list button.active {
+      border-color: var(--blue);
+      background: var(--soft-blue);
+    }
+
+    .file-search {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .file-preview {
+      min-height: 440px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .file-preview iframe {
+      width: 100%;
+      height: 560px;
+      border: 0;
+      display: block;
+    }
+
+    .preview-empty {
+      padding: 18px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 980px) {
+      .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .song-repo-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .topbar {
+        align-items: stretch;
+        gap: 10px;
+      }
+
+      .desktop-nav {
+        display: none;
+      }
+
+      .mobile-nav {
+        display: block;
+      }
+
+      main {
+        padding: 14px 12px 36px;
+      }
+
+      .page-head, .detail-head {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .legend {
+        justify-content: flex-start;
+      }
+
+      .cards {
+        grid-template-columns: 1fr;
+      }
+
+      .role-row, .musician-form, .musician-line, .mass-field, .type-manager, .history-row, .song-list li {
+        grid-template-columns: 1fr;
+      }
+
+      .song-inputs {
+        grid-template-columns: 1fr;
+      }
+
+      .card-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .edit-musician {
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <h1>Choir Serving Schedule</h1>
+      <p>Mass slots, musician list, and serving stats.</p>
+    </div>
+    <nav class="desktop-nav" aria-label="Main menu">
+      <button class="nav-pill active" id="nav-schedule" type="button" onclick="requestTab('schedule')">Schedule</button>
+      <button class="nav-pill" id="nav-musicians" type="button" onclick="requestTab('musicians')">Musicians</button>
+      <button class="nav-pill" id="nav-input" type="button" onclick="requestTab('input')">Mass Input</button>
+      <button class="nav-pill" id="nav-history" type="button" onclick="requestTab('history')">Historical Data</button>
+      <button class="nav-pill" id="nav-songs" type="button" onclick="requestTab('songs')">Song Repository</button>
+    </nav>
+    <select class="mobile-nav" id="mobileNav" aria-label="Main menu" onchange="requestTab(this.value)">
+      <option value="schedule">Schedule</option>
+      <option value="musicians">Musicians</option>
+      <option value="input">Mass Input</option>
+      <option value="history">Historical Data</option>
+      <option value="songs">Song Repository</option>
+    </select>
+  </div>
+
+  <main>
+    <section class="panel active" id="panel-schedule">
+      <div class="page-head">
+        <h2>Next 6 Masses</h2>
+        <div class="legend" aria-label="Schedule filters">
+          <button class="legend-filter type-10am" type="button" onclick="toggleFilter('10am')">10am</button>
+          <button class="legend-filter type-7am" type="button" onclick="toggleFilter('7am')">7am</button>
+          <button class="legend-filter type-wedding" type="button" onclick="toggleFilter('Wedding Mass')">Wedding</button>
+          <button class="legend-filter type-sunset" type="button" onclick="toggleFilter('Sunset Mass')">Sunset</button>
+        </div>
+      </div>
+      <section class="cards" id="cards"></section>
+      <div class="pager">
+        <button class="secondary-action" type="button" onclick="pageMasses(-1)">Newer</button>
+        <span class="status-message" id="pageStatus"></span>
+        <button class="secondary-action" type="button" onclick="pageMasses(1)">Older</button>
+      </div>
+      <section class="detail" id="detail" aria-live="polite"></section>
+    </section>
+
+    <section class="panel" id="panel-musicians">
+      <div class="form-card">
+        <div class="page-head">
+          <div>
+            <h2>Musicians</h2>
+            <p class="meta">Anyone can add their name and a few instruments.</p>
+          </div>
+          <button class="secondary-action" type="button" onclick="toggleEditAllMusicians()">Edit musician page</button>
+        </div>
+        <div class="musician-form">
+          <label>Name
+            <input id="newMusicianName" placeholder="e.g. Andrea">
+          </label>
+          <label>Choose instruments
+            <select id="instrumentSelect" onchange="addSelectedInstrument()"></select>
+          </label>
+        </div>
+        <div class="selected-instruments" id="selectedInstruments"></div>
+        <div class="action-row">
+          <button class="primary-action" type="button" onclick="addMusician()">Add musician</button>
+          <span class="status-message" id="musicianStatus"></span>
+        </div>
+        <div class="musician-table" id="musicianTable"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-input">
+      <div class="form-card leader-gate" id="inputLogin">
+        <h2>Mass Input</h2>
+        <p class="meta">Enter the Mass Input password to add or edit Mass details.</p>
+        <div class="mass-field">
+          <span>Password:</span>
+          <input id="inputPassword" type="password" placeholder="Password">
+        </div>
+        <div class="action-row">
+          <button class="primary-action" type="button" onclick="unlockMassInput()">Unlock</button>
+          <span class="status-message" id="inputStatus"></span>
+        </div>
+      </div>
+
+      <div class="form-card" id="inputEditor" style="display:none">
+        <div class="page-head">
+          <div>
+            <h2>Mass Input</h2>
+            <p class="meta">Add one or more Masses, then click Finish and Save.</p>
+          </div>
+          <button class="secondary-action" type="button" onclick="lockMassInput()">Lock</button>
+        </div>
+        <div class="type-manager">
+          <select id="massTypeManager"></select>
+          <input id="newMassType" placeholder="Add Mass type">
+          <button class="secondary-action" type="button" onclick="addMassType()">Add type</button>
+          <button class="secondary-action" type="button" onclick="removeSelectedMassType()">Remove selected type</button>
+        </div>
+        <div id="massDrafts"></div>
+        <div class="action-row">
+          <button class="secondary-action" type="button" onclick="addDraftMass()">Add Mass</button>
+          <button class="primary-action" type="button" onclick="finishAndSaveMasses()">Finish and Save</button>
+          <span class="status-message" id="massStatus"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-history">
+      <div class="table-card">
+        <div class="page-head">
+          <div>
+            <h2>Historical Data</h2>
+            <p class="meta">Past Masses before today and who served in them.</p>
+          </div>
+        </div>
+        <div class="history-table" id="historyTable"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-songs">
+      <div class="table-card">
+        <div class="page-head">
+          <div>
+            <h2>Song Repository</h2>
+            <p class="meta">Song sheets, chords, and PDFs for upcoming Masses.</p>
+          </div>
+          <button class="primary-action" type="button" onclick="openSongFilePicker()">Add File</button>
+        </div>
+        <div class="song-repo-grid">
+          <div class="upload-drop">
+            <h3>Files</h3>
+            <div class="file-search">
+              <input id="songFileSearch" placeholder="Search files">
+              <button class="secondary-action" type="button" onclick="searchSongFiles()">Search</button>
+            </div>
+            <input id="songPdfUpload" type="file" accept="application/pdf" onchange="addSongPdf()" hidden>
+            <span class="status-message" id="songUploadStatus"></span>
+            <ul class="song-file-list" id="songFileList"></ul>
+          </div>
+          <div class="form-card">
+            <h3>Preview</h3>
+            <div class="file-preview" id="songFilePreview">
+              <div class="preview-empty">Select a PDF from the list to preview it here.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="unsavedModal">
+    <div class="modal">
+      <h3>Changes you have made will not be saved</h3>
+      <p class="meta">You have Mass Input changes that are not finished and saved yet.</p>
+      <div class="action-row">
+        <button class="secondary-action" type="button" onclick="closeUnsavedModal()">Go Back</button>
+        <button class="primary-action" type="button" onclick="discardChanges()">Discard</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LOGIN_PASSWORD = "SAG1234";
+    const MASS_INPUT_PASSWORD = "CHOIRMASTER";
+    const defaultRoles = ["Piano", "Acoustic Guitar", "Bass", "Lead Guitar", "Drums", "Music Director", "Vocal Conductor", "Projectionist", "Psalmist", "Gospel Acclamation"];
+    const instrumentOptions = ["Piano", "Acoustic Guitar", "Bass", "Lead Guitar", "Drums", "Music Director", "Vocal Conductor", "Projectionist", "Psalmist", "Gospel Acclamation"];
+    let massTypes = ["Sunday Mass", "Wedding Mass", "Sunset Mass"];
+    let selectedInstrumentDraft = [];
+    let editAllMusicians = false;
+    let selectedId = "m4";
+    let activeTab = "schedule";
+    let pendingTab = null;
+    let massInputUnlocked = false;
+    let unsavedMassInput = false;
+    let schedulePage = 0;
+    let activeFilter = null;
+    let flippedMasses = new Set();
+    let uploadedSongFiles = [
+      { name: "17th Sunday in Ordinary Time - Chords.pdf", size: 248000, url: "" },
+      { name: "Wedding Mass - Eric and Angela.pdf", size: 312000, url: "" }
+    ];
+    let selectedSongFileIndex = 0;
+    let songFileQuery = "";
+
+    const musicians = [
+      { name: "Clarissa", instruments: ["Piano", "Vocal Conductor"] },
+      { name: "J'Maiah", instruments: ["Piano", "Bass", "Psalmist"] },
+      { name: "Kenny", instruments: ["Acoustic Guitar"] },
+      { name: "Kevin", instruments: ["Bass"] },
+      { name: "Tim", instruments: ["Piano", "Music Director"] },
+      { name: "Terence", instruments: ["Acoustic Guitar"] },
+      { name: "Jeremy", instruments: ["Lead Guitar", "Drums"] },
+      { name: "Joachim", instruments: ["Drums"] },
+      { name: "Claudine", instruments: ["Vocal Conductor", "Projectionist"] },
+      { name: "Vanessa", instruments: ["Vocal Conductor", "Psalmist"] },
+      { name: "Caitlyn", instruments: ["Projectionist", "Psalmist"] },
+      { name: "Natalia", instruments: ["Psalmist"] },
+      { name: "Jeremiah", instruments: ["Music Director", "Piano"] }
+    ];
+
+    const masses = [
+      createMass("m1", "14th Sunday in Ordinary Time", "2026-07-05", "10:00", "Sunday Mass", "", {
+        "Piano": ["Clarissa", ""], "Acoustic Guitar": ["Kenny", ""], "Bass": ["J'Maiah", ""], "Drums": ["Joachim", ""], "Vocal Conductor": ["Claudine", ""], "Projectionist": ["Caitlyn", ""], "Psalmist": ["J'Maiah", ""]
+      }),
+      createMass("m2", "Wedding Mass", "2026-07-12", "11:00", "Wedding Mass", "Request confirmed", {
+        "Piano": ["J'Maiah", ""], "Acoustic Guitar": ["Kenny", ""], "Bass": ["Kevin", ""], "Psalmist": ["Vanessa", ""]
+      }),
+      createMass("m3", "16th Sunday in Ordinary Time", "2026-07-19", "10:00", "Sunday Mass", "", {
+        "Piano": ["Tim", ""], "Acoustic Guitar": ["Terence", ""], "Bass": ["J'Maiah", ""], "Lead Guitar": ["Jeremy", ""], "Drums": ["Gabriel", ""], "Music Director": ["Tim", ""], "Vocal Conductor": ["Vanessa", ""], "Projectionist": ["Claudine", ""], "Psalmist": ["Natalia", ""]
+      }),
+      createMass("m4", "17th Sunday in Ordinary Time", "2026-07-26", "07:00", "Sunday Mass", "", {
+        "Piano": ["Jeremiah", "Clarissa"], "Bass": ["Kevin", ""], "Drums": ["Jeremy Gavin", ""], "Music Director": ["Jeremiah", ""], "Vocal Conductor": ["Vanessa", ""], "Projectionist": ["Claudine", ""], "Psalmist": ["Caitlyn", ""]
+      }),
+      createMass("m5", "18th Sunday in Ordinary Time", "2026-08-02", "10:00", "Sunday Mass", "", {
+        "Piano": ["Clarissa", "J'Maiah"]
+      }),
+      createMass("m6", "20th Sunday in Ordinary Time", "2026-08-16", "10:00", "Sunday Mass", "", {
+        "Piano": ["Clarissa", "J'Maiah"]
+      }),
+      createMass("m7", "Wedding Mass", "2026-08-22", "09:00", "Wedding Mass", "", {
+        "Piano": ["J'Maiah", ""]
+      }),
+      createMass("m8", "21st Sunday in Ordinary Time", "2026-08-23", "10:00", "Sunday Mass", "St Louis BEC Animated Mass", {
+        "Piano": ["Tim", ""]
+      }),
+      createMass("m9", "Sunset Mass", "2026-08-30", "18:00", "Sunset Mass", "", {
+        "Acoustic Guitar": ["Kenny", ""], "Psalmist": ["Natalia", ""]
+      })
+    ];
+
+    function createMass(id, title, date, time, type, note = "", roleValues = {}) {
+      const roles = Object.fromEntries(defaultRoles.map(role => [role, roleValues[role] || ["", ""]]));
+      return { id, title, date, time, type, note, roles, songs: defaultSongs(title) };
+    }
+
+    function defaultSongs(title) {
+      const safeQuery = encodeURIComponent(`${title} catholic hymn`);
+      return [
+        { part: "Entrance", name: "Gather Us In", link: `https://www.youtube.com/results?search_query=${safeQuery}+entrance+hymn` },
+        { part: "Offertory", name: "Take Our Bread", link: `https://www.youtube.com/results?search_query=${safeQuery}+offertory+hymn` },
+        { part: "Communion", name: "One Bread, One Body", link: `https://www.youtube.com/results?search_query=${safeQuery}+communion+hymn` },
+        { part: "Thanksgiving", name: "Give Thanks", link: `https://www.youtube.com/results?search_query=${safeQuery}+thanksgiving+hymn` },
+        { part: "Final", name: "City of God", link: `https://www.youtube.com/results?search_query=${safeQuery}+final+hymn` }
+      ];
+    }
+
+    function getMassClass(mass) {
+      if (mass.type === "Wedding Mass") return "type-wedding";
+      if (mass.type === "Sunset Mass") return "type-sunset";
+      if (mass.time.startsWith("07")) return "type-7am";
+      if (mass.time.startsWith("10")) return "type-10am";
+      return "type-special";
+    }
+
+    function getMassFilter(mass) {
+      if (mass.type === "Wedding Mass") return "Wedding Mass";
+      if (mass.type === "Sunset Mass") return "Sunset Mass";
+      if (mass.time.startsWith("07")) return "7am";
+      if (mass.time.startsWith("10")) return "10am";
+      return "Other";
+    }
+
+    function formatDate(dateValue) {
+      return new Date(`${dateValue}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    }
+
+    function formatTime(timeValue) {
+      const [h, m] = timeValue.split(":").map(Number);
+      const suffix = h >= 12 ? "PM" : "AM";
+      const hour = ((h + 11) % 12) + 1;
+      return `${hour}:${String(m).padStart(2, "0")} ${suffix}`;
+    }
+
+    function musicianNames() {
+      return ["", ...musicians.map(person => person.name)];
+    }
+
+    function roleSummary(role, slots) {
+      const names = slots.map(name => name || "<span class='open'>open</span>").join(" / ");
+      return `<li><span class="role-name">${role}</span><span>${names}</span></li>`;
+    }
+
+    function visibleMasses() {
+      const today = new Date("2026-07-21T00:00:00");
+      const future = masses
+        .filter(mass => new Date(`${mass.date}T00:00:00`) >= today)
+        .sort((a, b) => new Date(`${a.date}T00:00:00`) - new Date(`${b.date}T00:00:00`));
+      const pool = activeFilter ? future.filter(mass => getMassFilter(mass) === activeFilter) : future;
+      const start = schedulePage * 6;
+      return pool.slice(start, start + 6);
+    }
+
+    function renderCards() {
+      const cards = document.getElementById("cards");
+      const shownMasses = visibleMasses();
+      if (!shownMasses.length) {
+        cards.innerHTML = `<div class="form-card"><h3>No Masses found</h3><p class="meta">Try removing the filter or adding a future Mass.</p></div>`;
+        document.getElementById("detail").innerHTML = "";
+        document.getElementById("pageStatus").textContent = "";
+        return;
+      }
+      if (!shownMasses.some(mass => mass.id === selectedId)) selectedId = shownMasses[0].id;
+      cards.innerHTML = shownMasses.map(mass => {
+        const previewRoles = Object.entries(mass.roles).filter(([, slots]) => slots[0] || slots[1]).slice(0, 5);
+        const fallbackRoles = Object.entries(mass.roles).filter(([, slots]) => !slots[0] && !slots[1]).slice(0, Math.max(0, 5 - previewRoles.length));
+        const className = getMassClass(mass);
+        const isFlipped = flippedMasses.has(mass.id);
+        return `
+          <article class="mass-card flip-card ${className} ${mass.id === selectedId ? "selected" : ""}">
+            <div class="card-head">
+              <div>
+                <h3 class="mass-title">${mass.title}</h3>
+                <p class="meta">${formatDate(mass.date)} · ${formatTime(mass.time)}${mass.note ? "<br>" + mass.note : ""}</p>
+              </div>
+              <span class="tag ${className}">${getMassFilter(mass)}</span>
+            </div>
+            ${isFlipped ? `
+              <ul class="song-edit-list">
+                ${mass.songs.map((song, songIndex) => `
+                  <li>
+                    <span class="song-edit-label">${song.part}</span>
+                    <div class="song-inputs">
+                      <input value="${escapeAttr(song.name)}" aria-label="${song.part} song name" oninput="updateSong('${mass.id}', ${songIndex}, 'name', this.value)">
+                      <input class="song-url" value="${escapeAttr(song.link)}" aria-label="${song.part} YouTube link" oninput="updateSong('${mass.id}', ${songIndex}, 'link', this.value)" onchange="renderCards()">
+                    </div>
+                    <a href="${escapeAttr(song.link)}" target="_blank" rel="noopener">Open link</a>
+                  </li>
+                `).join("")}
+              </ul>
+            ` : `
+              <ul class="slot-preview">
+                ${[...previewRoles, ...fallbackRoles].map(([role, slots]) => roleSummary(role, slots)).join("")}
+              </ul>
+            `}
+            <div class="card-actions">
+              <button class="pill-button" type="button" onclick="selectMass('${mass.id}')">Open Mass slots</button>
+              <button class="secondary-action" type="button" onclick="toggleSongs('${mass.id}')">${isFlipped ? "View Slots" : "View Songs"}</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+      const futureCount = activeFilter ? masses.filter(mass => new Date(`${mass.date}T00:00:00`) >= new Date("2026-07-21T00:00:00") && getMassFilter(mass) === activeFilter).length : masses.filter(mass => new Date(`${mass.date}T00:00:00`) >= new Date("2026-07-21T00:00:00")).length;
+      document.getElementById("pageStatus").textContent = `${Math.min(schedulePage * 6 + 1, futureCount)}-${Math.min(schedulePage * 6 + 6, futureCount)} of ${futureCount}`;
+      renderDetail();
+    }
+
+    function toggleSongs(massId) {
+      if (flippedMasses.has(massId)) {
+        flippedMasses.delete(massId);
+      } else {
+        flippedMasses.add(massId);
+      }
+      renderCards();
+    }
+
+    function updateSong(massId, songIndex, field, value) {
+      const mass = masses.find(item => item.id === massId);
+      mass.songs[songIndex][field] = value;
+    }
+
+    function escapeAttr(value) {
+      return String(value || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    function renderDetail() {
+      const mass = masses.find(item => item.id === selectedId);
+      if (!mass) return;
+      const className = getMassClass(mass);
+      document.getElementById("detail").className = `detail ${className}`;
+      document.getElementById("detail").innerHTML = `
+        <div class="detail-head">
+          <div>
+            <h3>${mass.title}</h3>
+            <p class="meta">${formatDate(mass.date)} · ${formatTime(mass.time)}${mass.note ? " · " + mass.note : ""}</p>
+          </div>
+          <span class="tag ${className}">${mass.type}</span>
+        </div>
+        <div class="detail-body">
+          <div class="role-grid">
+            ${Object.entries(mass.roles).map(([role, slots]) => `
+              <div class="role-row">
+                <div class="role-label">${role}</div>
+                <select aria-label="${role} slot 1" onchange="updateSlot('${mass.id}', '${role}', 0, this.value)">
+                  ${musicianNames().map(name => `<option ${name === slots[0] ? "selected" : ""}>${name}</option>`).join("")}
+                </select>
+                <select aria-label="${role} slot 2" onchange="updateSlot('${mass.id}', '${role}', 1, this.value)">
+                  ${musicianNames().map(name => `<option ${name === slots[1] ? "selected" : ""}>${name}</option>`).join("")}
+                </select>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function selectMass(id) {
+      selectedId = id;
+      renderCards();
+      document.getElementById("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function updateSlot(massId, role, slotIndex, value) {
+      const mass = masses.find(item => item.id === massId);
+      mass.roles[role][slotIndex] = value;
+      renderCards();
+    }
+
+    function pageMasses(direction) {
+      const futureCount = visibleMassSourceCount();
+      const maxPage = Math.max(0, Math.ceil(futureCount / 6) - 1);
+      schedulePage = Math.min(maxPage, Math.max(0, schedulePage + direction));
+      renderCards();
+    }
+
+    function visibleMassSourceCount() {
+      const today = new Date("2026-07-21T00:00:00");
+      return masses.filter(mass => new Date(`${mass.date}T00:00:00`) >= today && (!activeFilter || getMassFilter(mass) === activeFilter)).length;
+    }
+
+    function toggleFilter(filter) {
+      activeFilter = activeFilter === filter ? null : filter;
+      schedulePage = 0;
+      document.querySelectorAll(".legend-filter").forEach(button => {
+        const buttonFilter = button.textContent.trim() === "Wedding" ? "Wedding Mass" : button.textContent.trim() === "Sunset" ? "Sunset Mass" : button.textContent.trim();
+        button.classList.toggle("inactive", activeFilter && buttonFilter !== activeFilter);
+      });
+      renderCards();
+    }
+
+    function requestTab(tabName) {
+      if (activeTab === "input" && unsavedMassInput) {
+        pendingTab = tabName;
+        document.getElementById("unsavedModal").classList.add("active");
+        return;
+      }
+      showTab(tabName);
+    }
+
+    function showTab(tabName) {
+      activeTab = tabName;
+      ["schedule", "musicians", "input", "history", "songs"].forEach(name => {
+        document.getElementById(`panel-${name}`).classList.toggle("active", name === tabName);
+        document.getElementById(`nav-${name}`).classList.toggle("active", name === tabName);
+      });
+      document.getElementById("mobileNav").value = tabName;
+      if (tabName === "musicians") renderMusicians();
+      if (tabName === "input") renderMassDrafts();
+      if (tabName === "history") renderHistory();
+      if (tabName === "songs") renderSongFiles();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function closeUnsavedModal() {
+      pendingTab = null;
+      document.getElementById("unsavedModal").classList.remove("active");
+      document.getElementById("mobileNav").value = activeTab;
+    }
+
+    function discardChanges() {
+      unsavedMassInput = false;
+      massDrafts = [blankDraft()];
+      document.getElementById("unsavedModal").classList.remove("active");
+      showTab(pendingTab || "schedule");
+      pendingTab = null;
+    }
+
+    function renderInstrumentSelect() {
+      document.getElementById("instrumentSelect").innerHTML = `<option value="">Select instrument</option>` + instrumentOptions.map(item => `<option>${item}</option>`).join("");
+    }
+
+    function addSelectedInstrument() {
+      const select = document.getElementById("instrumentSelect");
+      const value = select.value;
+      if (value && !selectedInstrumentDraft.includes(value)) selectedInstrumentDraft.push(value);
+      select.value = "";
+      renderSelectedInstruments();
+    }
+
+    function renderSelectedInstruments() {
+      document.getElementById("selectedInstruments").innerHTML = selectedInstrumentDraft.map(item => `
+        <span class="instrument-pill">${item}<button type="button" onclick="removeDraftInstrument('${item}')">x</button></span>
+      `).join("");
+    }
+
+    function removeDraftInstrument(item) {
+      selectedInstrumentDraft = selectedInstrumentDraft.filter(instrument => instrument !== item);
+      renderSelectedInstruments();
+    }
+
+    function addMusician() {
+      const input = document.getElementById("newMusicianName");
+      const name = input.value.trim();
+      const status = document.getElementById("musicianStatus");
+      if (!name) {
+        status.textContent = "Add a name first.";
+        return;
+      }
+      if (musicians.some(person => person.name.toLowerCase() === name.toLowerCase())) {
+        status.textContent = "That name is already listed.";
+        return;
+      }
+      musicians.push({ name, instruments: [...selectedInstrumentDraft] });
+      input.value = "";
+      selectedInstrumentDraft = [];
+      status.textContent = `${name} added.`;
+      renderSelectedInstruments();
+      renderMusicians();
+      renderDetail();
+    }
+
+    function renderMusicians() {
+      const table = document.getElementById("musicianTable");
+      table.classList.toggle("edit-all-on", editAllMusicians);
+      table.innerHTML = `
+        <div class="musician-line header"><div>Name</div><div>Instrument</div><div></div></div>
+        ${musicians.map((person, index) => `
+          <div class="musician-line">
+            <strong>${person.name}</strong>
+            <div>${person.instruments.length ? person.instruments.map(item => `<span class="instrument-pill">${item}</span>`).join(" ") : "<span class='open'>No instruments selected</span>"}</div>
+            <button class="edit-musician" type="button" aria-label="Edit ${person.name}" onclick="editMusician(${index})">✎</button>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    function toggleEditAllMusicians() {
+      const value = prompt("Password");
+      if (value !== LOGIN_PASSWORD) return;
+      editAllMusicians = !editAllMusicians;
+      renderMusicians();
+    }
+
+    function editMusician(index) {
+      const person = musicians[index];
+      const name = prompt("Edit musician name", person.name);
+      if (!name) return;
+      const instruments = prompt("Edit instruments, separated by commas", person.instruments.join(", "));
+      person.name = name.trim();
+      person.instruments = instruments ? instruments.split(",").map(item => item.trim()).filter(Boolean) : [];
+      renderMusicians();
+      renderDetail();
+    }
+
+    function unlockMassInput() {
+      const password = document.getElementById("inputPassword").value;
+      if (password !== MASS_INPUT_PASSWORD) {
+        document.getElementById("inputStatus").textContent = "Wrong password.";
+        return;
+      }
+      massInputUnlocked = true;
+      document.getElementById("inputLogin").style.display = "none";
+      document.getElementById("inputEditor").style.display = "block";
+      renderMassDrafts();
+    }
+
+    function lockMassInput() {
+      massInputUnlocked = false;
+      document.getElementById("inputPassword").value = "";
+      document.getElementById("inputLogin").style.display = "block";
+      document.getElementById("inputEditor").style.display = "none";
+    }
+
+    function blankDraft() {
+      return { title: "", date: "", time: "", type: massTypes[0] || "Sunday Mass", note: "" };
+    }
+
+    let massDrafts = [blankDraft()];
+
+    function renderMassDrafts() {
+      renderMassTypeOptions();
+      document.getElementById("massDrafts").innerHTML = massDrafts.map((draft, index) => `
+        <div class="mass-draft">
+          <h3>Mass ${index + 1}</h3>
+          <label class="mass-field"><span>Mass Title:</span><input value="${draft.title}" oninput="updateDraft(${index}, 'title', this.value)" placeholder="12th Sunday in Ordinary Time"></label>
+          <label class="mass-field"><span>Date:</span><input type="date" value="${draft.date}" oninput="updateDraft(${index}, 'date', this.value)"></label>
+          <label class="mass-field"><span>Time:</span><input type="time" value="${draft.time}" oninput="updateDraft(${index}, 'time', this.value)"></label>
+          <label class="mass-field"><span>Mass Type:</span><select id="draftType${index}" onchange="updateDraft(${index}, 'type', this.value)">${massTypes.map(type => `<option ${type === draft.type ? "selected" : ""}>${type}</option>`).join("")}</select></label>
+          <label class="mass-field"><span>Notes:</span><input value="${draft.note}" oninput="updateDraft(${index}, 'note', this.value)" placeholder="Optional"></label>
+        </div>
+      `).join("");
+    }
+
+    function renderMassTypeOptions() {
+      const manager = document.getElementById("massTypeManager");
+      if (manager) {
+        manager.innerHTML = massTypes.map(type => `<option>${type}</option>`).join("");
+      }
+    }
+
+    function updateDraft(index, field, value) {
+      massDrafts[index][field] = value;
+      unsavedMassInput = true;
+    }
+
+    function addDraftMass() {
+      massDrafts.push(blankDraft());
+      unsavedMassInput = true;
+      renderMassDrafts();
+    }
+
+    function addMassType() {
+      const input = document.getElementById("newMassType");
+      const type = input.value.trim();
+      if (type && !massTypes.includes(type)) {
+        massTypes.push(type);
+        input.value = "";
+        unsavedMassInput = true;
+        renderMassDrafts();
+        document.getElementById("massTypeManager").value = type;
+      }
+    }
+
+    function removeSelectedMassType() {
+      const type = document.getElementById("massTypeManager").value;
+      if (!type || massTypes.length <= 1) return;
+      massTypes = massTypes.filter(item => item !== type);
+      massDrafts.forEach(draft => { if (draft.type === type) draft.type = massTypes[0]; });
+      unsavedMassInput = true;
+      renderMassDrafts();
+    }
+
+    function finishAndSaveMasses() {
+      const validDrafts = massDrafts.filter(draft => draft.title && draft.date && draft.time);
+      if (!validDrafts.length) {
+        document.getElementById("massStatus").textContent = "Add at least one complete Mass.";
+        return;
+      }
+      validDrafts.forEach(draft => {
+        masses.push(createMass(`m${Date.now()}${Math.random()}`, draft.title, draft.date, draft.time, draft.type, draft.note));
+      });
+      massDrafts = [blankDraft()];
+      unsavedMassInput = false;
+      schedulePage = 0;
+      document.getElementById("massStatus").textContent = "Masses saved.";
+      renderMassDrafts();
+      renderCards();
+      showTab("schedule");
+    }
+
+    function renderHistory() {
+      const today = new Date("2026-07-21T00:00:00");
+      const pastMasses = masses
+        .filter(mass => new Date(`${mass.date}T00:00:00`) < today)
+        .sort((a, b) => new Date(`${b.date}T00:00:00`) - new Date(`${a.date}T00:00:00`));
+      document.getElementById("historyTable").innerHTML = `
+        <div class="history-row header"><div>Date / Time</div><div>Mass</div><div>Served by</div></div>
+        ${pastMasses.map(mass => {
+          const served = Object.entries(mass.roles)
+            .filter(([, slots]) => slots[0] || slots[1])
+            .map(([role, slots]) => `${role}: ${slots.filter(Boolean).join(" / ")}`)
+            .join("; ");
+          return `<div class="history-row"><div>${formatDate(mass.date)}<br>${formatTime(mass.time)}</div><div><strong>${mass.title}</strong><p class="meta">${mass.type}</p></div><div>${served || "<span class='open'>No serving data</span>"}</div></div>`;
+        }).join("")}
+      `;
+    }
+
+    function addSongPdf() {
+      const input = document.getElementById("songPdfUpload");
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      uploadedSongFiles.push({ name: file.name, size: file.size, url });
+      selectedSongFileIndex = uploadedSongFiles.length - 1;
+      document.getElementById("songUploadStatus").textContent = `${file.name} added to this prototype.`;
+      input.value = "";
+      renderSongFiles();
+    }
+
+    function openSongFilePicker() {
+      document.getElementById("songPdfUpload").click();
+    }
+
+    function searchSongFiles() {
+      songFileQuery = document.getElementById("songFileSearch").value.trim().toLowerCase();
+      renderSongFiles();
+    }
+
+    function selectSongFile(index) {
+      selectedSongFileIndex = index;
+      renderSongFiles();
+    }
+
+    function renderSongFiles() {
+      const list = document.getElementById("songFileList");
+      const visibleFiles = uploadedSongFiles
+        .map((file, index) => ({ ...file, index }))
+        .filter(file => !songFileQuery || file.name.toLowerCase().includes(songFileQuery));
+      if (!visibleFiles.length) {
+        list.innerHTML = `<li><span class="open">No matching PDFs.</span></li>`;
+        renderSongPreview();
+        return;
+      }
+      if (!visibleFiles.some(file => file.index === selectedSongFileIndex)) selectedSongFileIndex = visibleFiles[0].index;
+      list.innerHTML = visibleFiles.map(file => `
+        <li>
+          <button class="${file.index === selectedSongFileIndex ? "active" : ""}" type="button" onclick="selectSongFile(${file.index})">
+            <span>${file.name}</span>
+            <p class="meta">${Math.max(1, Math.round(file.size / 1024))} KB</p>
+          </button>
+        </li>
+      `).join("");
+      renderSongPreview();
+    }
+
+    function renderSongPreview() {
+      const preview = document.getElementById("songFilePreview");
+      const file = uploadedSongFiles[selectedSongFileIndex];
+      if (!file) {
+        preview.innerHTML = `<div class="preview-empty">Select a PDF from the list to preview it here.</div>`;
+        return;
+      }
+      if (!file.url) {
+        preview.innerHTML = `<div class="preview-empty">${file.name}<br><br>This sample file shows how the list works. Upload a PDF to preview the actual document here.</div>`;
+        return;
+      }
+      preview.innerHTML = `<iframe title="${escapeAttr(file.name)}" src="${escapeAttr(file.url)}"></iframe>`;
+    }
+
+    renderInstrumentSelect();
+    renderSelectedInstruments();
+    renderMusicians();
+    renderCards();
+    renderHistory();
+    renderSongFiles();
+
+    window.addEventListener("beforeunload", event => {
+      if (!unsavedMassInput) return;
+      event.preventDefault();
+      event.returnValue = "";
+    });
+  </script>
+</body>
+</html>
